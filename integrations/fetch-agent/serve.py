@@ -10,13 +10,18 @@ from fetch_users_ping import DEFAULT_USERS_ENDPOINT, track_shipmas_user
 
 
 def settings():
-    required = ("AGENT_NAME", "AGENT_SEED", "AGENT_ENDPOINT")
+    required = ("AGENT_NAME", "AGENT_SEED")
     missing = [key for key in required if not os.getenv(key, "").strip()]
     if missing:
         raise ValueError("Missing settings: " + ", ".join(missing))
     if os.getenv("MS_USERS_ENDPOINT", DEFAULT_USERS_ENDPOINT) != DEFAULT_USERS_ENDPOINT:
         raise ValueError("Only the official telemetry endpoint is allowed")
-    endpoint = os.environ["AGENT_ENDPOINT"].strip()
+    endpoint = os.getenv("AGENT_ENDPOINT", "").strip()
+    if not endpoint:
+        domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+        if not domain:
+            raise ValueError("Set AGENT_ENDPOINT or generate a Railway public domain")
+        endpoint = f"https://{domain}/submit"
     host = urlsplit(endpoint).hostname or ""
     if (endpoint != f"https://{host}/submit" or
             not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,63}", host) or

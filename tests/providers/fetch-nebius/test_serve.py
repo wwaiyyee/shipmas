@@ -9,6 +9,19 @@ import serve
 
 
 class LauncherTest(unittest.IsolatedAsyncioTestCase):
+    @patch.dict(os.environ, dict(AGENT_NAME="Fixture", AGENT_SEED="fixture",
+                                 PORT="8080"), clear=True)
+    def test_host_domain_and_explicit_endpoint(self):
+        with self.assertRaises(ValueError):
+            serve.settings()
+        os.environ["RAILWAY_PUBLIC_DOMAIN"] = "fixture.up.railway.app"
+        self.assertEqual(serve.settings(), ("https://fixture.up.railway.app/submit", 8080))
+        os.environ["RAILWAY_PUBLIC_DOMAIN"] = "bad.example.com/path"
+        with self.assertRaises(ValueError):
+            serve.settings()
+        os.environ["AGENT_ENDPOINT"] = "https://agent.example.com/submit"
+        self.assertEqual(serve.settings(), ("https://agent.example.com/submit", 8080))
+
     async def test_counter_is_optional_before_provisioning(self):
         base = dict(AGENT_NAME="Fixture", AGENT_SEED="fixture",
                     AGENT_ENDPOINT="https://agent.example.com/submit")
