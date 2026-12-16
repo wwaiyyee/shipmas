@@ -1,6 +1,16 @@
 import { expect,test } from "@playwright/test";
 
 const task="/api/tasks/1356443a-122d-4a13-990d-1ee87e7fa6ff";
+test("request status stays private without a guest cookie",async ({request})=>{
+  const response=await request.get(task.replace("/tasks/","/requests/"));
+  expect(response.status()).toBe(404);
+});
+
+test("guest work cannot be queued cross-site",async ({request})=>{
+  const response=await request.post("/api/requests",{data:{question:"fixture"},
+    headers:{origin:"https://example.org","idempotency-key":"synthetic-test"}});
+  expect(response.status()).toBe(403);
+});
 for (const path of ["/api/tasks",task+"/claim",task+"/submit","/api/rewards"]) {
   test("anonymous access denied for private operation "+path,async ({request})=>{
     const response=await request.fetch(path,{method:path==="/api/rewards"?"GET":"POST"});
