@@ -45,3 +45,28 @@ class ChatTest(unittest.IsolatedAsyncioTestCase):
                     self.assertIn("unavailable", reply)
                     self.assertNotIn("private", reply)
                     self.assertNotIn(sample, reply)
+
+
+class LiveHandlerTest(unittest.IsolatedAsyncioTestCase):
+    async def test_valid_text_only_with_official_background_tracker(self):
+        import asyncio
+        import json
+        import os
+        from unittest.mock import patch
+        from fetch_users_ping import track_shipmas_user
+
+        ctx = AsyncMock()
+        query = AsyncMock(return_value="No recent reports.")
+        with patch.dict(os.environ, {"MS_PROJECT_ID": "fixture", "MS_INGEST_KEY": "fixture-key"},
+                        clear=True), patch("urllib.request.urlopen") as post:
+            for text in (" ", "a" * 1001, "Queue at demo café?"):
+                msg = ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
+                                  content=[TextContent(type="text", text=text)])
+                await handle_chat(ctx, "fixture-sender", msg, query, track_shipmas_user)
+            await asyncio.get_running_loop().shutdown_default_executor()
+            post.assert_called_once()
+            request = post.call_args.args[0]
+            self.assertNotIn(b"fixture-sender", request.data)
+            self.assertNotIn(b"demo", request.data)
+            self.assertRegex(json.loads(request.data)["hashed_person_id"], r"^u_[0-9a-f]{24}$")
+            query.assert_awaited_once_with("Queue at demo café?")

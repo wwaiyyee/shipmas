@@ -1,4 +1,4 @@
-"""Offline construction only. Registration and network startup are separate."""
+"""Fetch Chat Protocol handler. Only the public launcher enables telemetry."""
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
@@ -12,7 +12,8 @@ from uagents_core.contrib.protocols.chat import (
 Query = Callable[[str], Awaitable[str]]
 
 
-async def handle_chat(ctx: Context, sender: str, msg: ChatMessage, query: Query) -> None:
+async def handle_chat(ctx: Context, sender: str, msg: ChatMessage, query: Query,
+                      track: Callable[[str], None] | None = None) -> None:
     await ctx.send(sender, ChatAcknowledgement(
         timestamp=datetime.now(timezone.utc), acknowledged_msg_id=msg.msg_id,
     ))
@@ -22,6 +23,8 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage, query: Query)
     if not question or len(question) > 1000:
         reply = "Please send a queue question of 1–1000 characters."
     else:
+        if track is not None:
+            track(sender)
         try:
             reply = await asyncio.wait_for(query(question), timeout=12)
             if not isinstance(reply, str) or not reply.strip():
@@ -34,7 +37,8 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage, query: Query)
     ))
 
 
-def build_agent(name: str, seed: str, query: Query) -> Agent:
+def build_agent(name: str, seed: str, query: Query, *,
+                track: Callable[[str], None] | None = None) -> Agent:
     if not name.strip() or not seed.strip():
         raise ValueError("AGENT_NAME and AGENT_SEED are required")
     agent = Agent(name=name, seed=seed, loop=asyncio.get_running_loop(),
@@ -44,7 +48,7 @@ def build_agent(name: str, seed: str, query: Query) -> Agent:
 
     @chat.on_message(ChatMessage)
     async def receive(ctx: Context, sender: str, msg: ChatMessage):
-        await handle_chat(ctx, sender, msg, query)
+        await handle_chat(ctx, sender, msg, query, track)
 
     @chat.on_message(ChatAcknowledgement)
     async def acknowledge(ctx: Context, sender: str, msg: ChatAcknowledgement):
