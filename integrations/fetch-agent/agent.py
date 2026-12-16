@@ -38,10 +38,12 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage, query: Query,
 
 
 def build_agent(name: str, seed: str, query: Query, *,
+                endpoint: str | None = None, port: int = 8000,
                 track: Callable[[str], None] | None = None) -> Agent:
     if not name.strip() or not seed.strip():
         raise ValueError("AGENT_NAME and AGENT_SEED are required")
-    agent = Agent(name=name, seed=seed, loop=asyncio.get_running_loop(),
+    agent = Agent(name=name, seed=seed, endpoint=endpoint, port=port,
+                  loop=asyncio.get_running_loop(),
                   enable_agent_inspector=False, publish_agent_details=False,
                   report_events=False)
     chat = Protocol(spec=chat_protocol_spec)
@@ -55,5 +57,5 @@ def build_agent(name: str, seed: str, query: Query, *,
         # Receipts require no response.
         return None
 
-    agent.include(chat, publish_manifest=False)
+    agent.include(chat, publish_manifest=endpoint is not None)
     return agent
