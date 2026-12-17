@@ -1,0 +1,40 @@
+name: Process Human API events
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: human-api-worker
+  cancel-in-progress: false
+
+jobs:
+  process:
+    if: vars.WORKFLOW_ENABLED == 'true' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Process up to five due events
+        env:
+          WORKER_ORIGIN: ${{ vars.WORKER_ORIGIN }}
+          INTERNAL_WORKER_SECRET: ${{ secrets.INTERNAL_WORKER_SECRET }}
+        run: |
+          node <<'JS'
+          const { WORKER_ORIGIN: origin, INTERNAL_WORKER_SECRET: key } = process.env;
+          async function drain() {
+            if (!origin || !key || key.length < 32 || new URL(origin).origin !== origin ||
+                !origin.startsWith("https://")) throw Error("Invalid worker settings");
+            for (let i = 0; i < 5; i++) {
+              const response = await fetch(origin + "/api/internal/workflow", {
+                method: "POST", redirect: "error", signal: AbortSignal.timeout(35000),
+                headers: { Authorization: "Bearer " + key }
+              });
+              if (!response.ok) throw Error("Worker HTTP " + response.status);
+              const processed = (await response.json()).data?.processed;
+              if (processed === 0) return;
+              if (processed !== 1) throw Error("Invalid worker response");
+            }
+          }
+          drain().catch(() => { console.error("Worker failed. Check deployment and configuration."); process.exitCode = 1; });
+          JS
