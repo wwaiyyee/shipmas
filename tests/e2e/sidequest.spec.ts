@@ -23,7 +23,7 @@ test("profile access requires authentication",async({request})=>{
 });
 
 test("synthetic participant signs in, consents, claims and submits a zero count",async({page})=>{
-  let consent=false,claimed=false,submitted=false;
+  let consent=false,claimed=false,submitted=false,finalized=false;
   const taskId="94f7854c-2fbf-48a2-90a6-b00534457d2a";
   const item={taskId,title:"Synthetic test",venue:"Test café",instructions:"Count the queue",
     remaining:2,expiresAt:new Date(Date.now()+240000).toISOString()};
@@ -35,11 +35,12 @@ test("synthetic participant signs in, consents, claims and submits a zero count"
     const req=route.request();
     const path=new URL(req.url()).pathname;
     let data:unknown;
-    if(path==="/api/tasks")data=submitted?[]:[item];
+    if(path==="/api/tasks")data=finalized?[]:[item];
     else if(path==="/api/participant"){
       if(req.method()==="POST")consent=req.postDataJSON().adult && req.postDataJSON().consent;
-      data={consent,operator:false,venues:[],claims:claimed&&!submitted?[{taskId,assignmentId:taskId}]:[]};
-    }else if(path==="/api/rewards")data=[];
+      data={consent,operator:false,venues:[],pending:submitted&&!finalized?[taskId]:[],
+        claims:claimed&&!submitted?[{taskId,assignmentId:taskId}]:[]};
+    }else if(path==="/api/rewards")data=finalized?[{points:3}]:[];
     else if(path.endsWith("/claim")){
       claimed=consent;
       data={assignmentId:taskId};
@@ -60,6 +61,10 @@ test("synthetic participant signs in, consents, claims and submits a zero count"
   await page.getByRole("button",{name:"Submit count"}).click();
   await expect(page.getByText("Report submitted.",{exact:false})).toBeVisible();
   expect(submitted).toBe(true);
+  await expect(page.getByText(/3 points pending/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"Claim task"})).toHaveCount(0);
+  finalized=true;
+  await expect(page.getByText("3 demo points")).toBeVisible({timeout:10000});
 });
 
 test("opt-in hosted board returns a public array",async({request})=>{

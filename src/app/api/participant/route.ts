@@ -14,10 +14,20 @@ export function GET(req:Request) {
     const consent=Boolean(data?.consent_at);
     const venues=operator ? await enabledVenues() : [];
     if (!consent) return {consent,operator,venues,claims:[]};
-    const claims=await db.from("assignments").select("assignmentId:id,taskId:task_id,tasks!inner(expires_at)")
-      .eq("user_id",actor).eq("state","CLAIMED").gt("tasks.expires_at",new Date().toISOString());
-    if (claims.error) throw new ServiceError("UNAVAILABLE");
-    return {consent,operator,venues,claims:z.array(z.object({assignmentId:id,taskId:id})).parse(claims.data)};
+    const [claims,created]=await Promise.all([
+      db.from("assignments").select("assignmentId:id,taskId:task_id,state,tasks!inner(expires_at,state)")
+        .eq("user_id",actor).in("state",["CLAIMED","SUBMITTED"])
+        .in("tasks.state",["OPEN","COLLECTING","ASSESSING"]),
+      operator?db.from("tasks").select("id").eq("created_by",actor)
+        .in("state",["OPEN","COLLECTING"]):Promise.resolve({data:[],error:null}),
+    ]);
+    if (claims.error || created.error) throw new ServiceError("UNAVAILABLE");
+    const active=z.array(z.object({assignmentId:id,taskId:id,state:z.enum(["CLAIMED","SUBMITTED"]),
+      tasks:z.object({expires_at:z.iso.datetime({offset:true})})})).parse(claims.data);
+    return {consent,operator,venues,created:created.data.map(t=>t.id),
+      pending:active.filter(a=>a.state==="SUBMITTED").map(a=>a.taskId),
+      claims:active.filter(a=>a.state==="CLAIMED" && Date.parse(a.tasks.expires_at)>Date.now())
+        .map(({assignmentId,taskId})=>({assignmentId,taskId}))};
   });
 }
 

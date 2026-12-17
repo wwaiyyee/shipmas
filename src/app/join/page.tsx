@@ -10,6 +10,7 @@ import s from "./join.module.css";
 const task = z.object({taskId:id,title:z.string(),venue:z.string(),instructions:z.string(),
   remaining:z.int(),expiresAt:z.iso.datetime({offset:true})});
 const profile = z.object({consent:z.boolean(),operator:z.boolean(),
+  pending:id.array().default([]),created:id.array().default([]),
   claims:z.array(z.object({assignmentId:id,taskId:id})),
   venues:z.array(z.object({locationId:id,name:z.string()}))});
 type Task = z.infer<typeof task> & {assignmentId?:string};
@@ -69,7 +70,7 @@ export default function Join(){
         if(stopped)return;
         setNow(Date.now());setPerson(me);setPoints(rewards?.reduce((sum,r)=>sum+r.points,0));
         setTasks([...own,...board.filter(t=>!own.some(o=>o.taskId===t.taskId))]);
-        if(own.length) timer=setTimeout(load,3000);
+        if(own.length || me?.pending.length) timer=setTimeout(load,3000);
       }catch{
         if(!stopped)setMessage("Could not load the board. Please refresh.");
       }
@@ -101,13 +102,15 @@ export default function Join(){
         const left=Math.max(0,Math.ceil((Date.parse(t.expiresAt)-now)/1000));
         return <article key={t.taskId}><small>{t.venue}</small><h3>{t.title}</h3><p>{t.instructions}</p>
           <p>{left?Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" remaining":"Expired"} · {t.assignmentId?"Your claim":t.remaining+" open"}</p>
-          {t.assignmentId?<form onSubmit={e=>{
+          {person?.pending.includes(t.taskId)?<strong>Report received · Awaiting finalization</strong>:
+          person?.created.includes(t.taskId)?<strong>Your task · Awaiting volunteers</strong>:
+          t.assignmentId?<form onSubmit={e=>{
             e.preventDefault();
             const value=count.parse(Number(new FormData(e.currentTarget).get("count")));
             void perform(async()=>{
               await call("tasks/"+t.taskId+"/submit",z.object({submissionId:id}),token,
                 {assignmentId:t.assignmentId,count:value,observedAt:new Date().toISOString()});
-              return "Report submitted. Refresh after the task closes to see points.";
+              return "Report submitted. Points update automatically after the task closes.";
             });
           }}>
             <label>People in line now<input name="count" required type="number" min="0" max="10000" step="1"/></label>
@@ -138,6 +141,7 @@ export default function Join(){
         <button type="button" className={s.light} onClick={()=>setRegister(!register)}>{register?"Already registered? Sign in":"Create account"}</button>
       </form>:<>
         <h2>{points===undefined?"Account":points+" demo points"}</h2><p>Points have no cash value.</p>
+        {!!person?.pending.length&&<p role="status">{person.pending.length * policy.rewardPoints} points pending · Waiting for task finalization.</p>}
         {person&&!person.consent&&<form onSubmit={e=>{
           e.preventDefault();
           void perform(async()=>{await call("participant",z.object({consent:z.literal(true)}),token,{adult:true,consent:true});return "Consent recorded.";});
