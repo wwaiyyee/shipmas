@@ -1,4 +1,5 @@
 import { workflowHandler } from "./handler";
 
-// Supply the durable request store and enabled venues here once P2 exposes them.
-export const POST = workflowHandler();
+import { prepareWorkflow } from "@/server/db/workflow";
+
+export const POST = workflowHandler(prepareWorkflow);
