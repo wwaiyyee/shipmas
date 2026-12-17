@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlsplit
 
 from agent import build_agent
+from backend_client import backend_query
 from fetch_users_ping import DEFAULT_USERS_ENDPOINT, track_shipmas_user
 
 
@@ -33,10 +34,6 @@ def settings():
     return endpoint, port
 
 
-async def unavailable(question: str) -> str:
-    # Replace with P2's validated intelligence service after contract freeze.
-    raise ConnectionError("Intelligence service not connected")
-
 
 async def main():
     endpoint, port = settings()
@@ -49,7 +46,7 @@ async def main():
             "Shipmas telemetry disabled. Configure both MS_PROJECT_ID and MS_INGEST_KEY."
         )
     agent = build_agent(os.environ["AGENT_NAME"], os.environ["AGENT_SEED"],
-                        unavailable, endpoint=endpoint, port=port, track=track)
+                        backend_query(), endpoint=endpoint, port=port, track=track)
     await agent.run_async()
 
 

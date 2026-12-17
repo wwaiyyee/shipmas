@@ -1,0 +1,79 @@
+"""Server-to-server adapter for the shared intelligence query route."""
+from datetime import datetime, timezone
+import json
+import os
+from typing import Literal
+from urllib.parse import urlsplit
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError
+
+
+class Assessment(BaseModel, extra="forbid", strict=True):
+    verdict: Literal["CONSISTENT", "CONTRADICTORY", "INSUFFICIENT"]
+    min: int | None = Field(ge=0, le=10000)
+    max: int | None = Field(ge=0, le=10000)
+    contributorCount: int = Field(ge=0, le=3)
+    observedAt: list[str] = Field(max_length=3)
+    limitations: list[str] = Field(min_length=1)
+    physicalPresenceVerified: Literal[False]
+
+
+def render(payload: object) -> str:
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict):
+        raise ValueError("Missing result")
+    if data.get("kind") == "CLARIFY":
+        return "Which approved café do you mean? Please include its name."
+    if data.get("kind") == "REJECT":
+        return "I can only check public queue counts at approved venues."
+    if data.get("kind") != "RESULT":
+        raise ValueError("Unexpected result")
+    a = Assessment.model_validate(data.get("assessment"))
+    if len(a.observedAt) != a.contributorCount:
+        raise ValueError("Invalid report count")
+    if a.verdict == "INSUFFICIENT":
+        return "Too few recent human reports. Request fresh observations in RealityCheck."
+    if a.verdict == "CONTRADICTORY":
+        return "Human reports disagree. No reliable estimate. Request a fresh check in RealityCheck."
+    if (data.get("provenance") != "SELF_REPORTED" or a.contributorCount < 2
+            or a.min is None or a.max is None or not 0 <= a.max - a.min <= 2):
+        raise ValueError("Invalid evidence")
+    now = datetime.now(timezone.utc)
+    for stamp in a.observedAt:
+        if not stamp.endswith("Z") or not -30 <= (now - datetime.fromisoformat(stamp)).total_seconds() <= 900:
+            raise ValueError("Invalid observation time")
+    count = str(a.min) if a.min == a.max else f"{a.min}–{a.max}"
+    return (f"The Human API: {count} in line. {a.contributorCount} consistent self-reports "
+            f"at {', '.join(a.observedAt)}. Agreement cannot verify presence or truth.")
+
+
+def backend_query():
+    origin = os.getenv("FETCH_BACKEND_URL", "").strip().rstrip("/")
+    secret = os.getenv("FETCH_BACKEND_SECRET", "").strip()
+    if origin:
+        url = urlsplit(origin)
+        if (not url.hostname or url.username is not None or url.path or url.query or url.fragment
+                or url.scheme != "https" or not secret or len(secret) < 32):
+            raise ValueError("Set a trusted HTTPS backend origin and a strong service secret")
+
+    async def query(question: str) -> str:
+        if not origin:
+            raise ConnectionError("Intelligence backend not configured")
+        try:
+            async with httpx.AsyncClient(timeout=9, follow_redirects=False, trust_env=False) as client:
+                async with client.stream("POST", origin + "/api/intelligence/query",
+                                         headers={"Authorization": "Bearer " + secret},
+                                         json={"question": question}) as response:
+                    if response.status_code != 200:
+                        raise ConnectionError("Intelligence unavailable")
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        if len(body) + len(chunk) > 32768:
+                            raise ValueError("Oversized response")
+                        body.extend(chunk)
+            return render(json.loads(body))
+        except (httpx.HTTPError, ValidationError, ValueError, RecursionError) as error:
+            raise ConnectionError("Invalid intelligence response") from error
+
+    return query

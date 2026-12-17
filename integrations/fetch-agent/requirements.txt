@@ -1,3 +1,5 @@
 uagents==0.26.1
 uagents-core==0.4.12
 python-dotenv==1.2.4
+httpx==0.28.1
+pydantic==2.14.4

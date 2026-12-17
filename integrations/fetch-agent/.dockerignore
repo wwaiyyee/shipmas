@@ -1,6 +1,7 @@
 *
 !requirements.txt
 !agent.py
+!backend_client.py
 !serve.py
 !fetch_users_ping.py
 !LICENSE.shipmas
