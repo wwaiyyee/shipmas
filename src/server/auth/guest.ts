@@ -24,6 +24,16 @@ export function ownsGuestResource(value: string | undefined, stored: string | nu
 
 // Supply the trusted application origin from deployment configuration.
 export function allowsBrowserMutation(headers: Headers, origin: string) {
-  return headers.get("origin") === new URL(origin).origin &&
+  const target = new URL(origin);
+  // Next normalizes 127.0.0.1 to localhost. Require the exact host and port
+  // the browser actually used, even when both hosts resolve to loopback.
+  const host = headers.get("host");
+  if (host && ["localhost","127.0.0.1"].includes(target.hostname) &&
+      /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {
+    const local = new URL(target.protocol + "//" + host);
+    if (local.port !== target.port) return false;
+    target.hostname = local.hostname;
+  }
+  return headers.get("origin") === target.origin &&
     headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/json";
 }

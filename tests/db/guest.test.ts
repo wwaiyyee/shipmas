@@ -29,3 +29,15 @@ test("browser mutations require same origin and JSON", () => {
   headers.set("content-type", "text/plain");
   expect(allowsBrowserMutation(headers, origin)).toBe(false);
 });
+test("loopback normalization still requires the exact browser host and port",()=>{
+  fc.assert(fc.property(fc.integer({min:1024,max:65000}),port=>{
+    const url="http://localhost:"+port;
+    const host="127.0.0.1:"+port;
+    const headers=new Headers({host,origin:"http://"+host,"content-type":"application/json"});
+    expect(allowsBrowserMutation(headers,url)).toBe(true);
+    headers.set("origin",url);
+    expect(allowsBrowserMutation(headers,url)).toBe(false);
+    headers.set("origin","http://127.0.0.1:"+(port+1));
+    expect(allowsBrowserMutation(headers,url)).toBe(false);
+  }));
+});

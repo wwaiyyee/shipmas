@@ -21,7 +21,7 @@ export default function Home(){
     <nav>
       <Link href="/ask"><small>01 / ASK</small><h2>RealityCheck ↗</h2>See recent counts and whether they agree.</Link>
       <Link href="/join"><small>02 / JOIN</small><h2>SideQuest ↗</h2>Report a count and earn demo points.</Link>
-      <div><small>03 / COMING SOON</small><h2>ProofLens</h2>Compare two or three observations.</div>
+      <Link href="/check"><small>03 / CHECK</small><h2>ProofLens ↗</h2>Compare two or three observations.</Link>
     </nav>
     <footer>Self-reported counts can change quickly. Agreement cannot verify physical presence or accuracy.</footer>
   </main>;

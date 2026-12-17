@@ -1,0 +1,26 @@
+import { test,expect } from "@playwright/test";
+
+test.use({launchOptions:process.env.SHIPMAS_BROWSER_CHANNEL ?
+  {channel:process.env.SHIPMAS_BROWSER_CHANNEL}:{}});
+test("ProofLens public navigation and invalid input",async({page,request})=>{
+  await page.goto("/");
+  await page.getByRole("link",{name:/ProofLens/}).click();
+  await expect(page.getByRole("heading",{name:"ProofLens"})).toBeVisible();
+  const invalid=await request.post("/api/assessments",{data:{reports:[]}});
+  expect(invalid.status()).toBe(400);
+  const missing=await request.get("/api/assessments/deep/"+crypto.randomUUID());
+  expect(missing.status()).toBe(404);
+});
+
+test("standalone browser assessment with real rate limits",async({page})=>{
+  test.skip(process.env.SHIPMAS_HOSTED_BOARD!=="1","Requires Supabase");
+  await page.goto("/check");
+  for (const i of [0,1]) {
+    await page.locator("#count-"+i).fill(String(i*3));
+    await page.locator("#time-"+i).fill(new Date().toISOString());
+  }
+  const result=page.waitForResponse(r=>r.url().endsWith("/api/assessments"));
+  await page.getByRole("button",{name:"Assess evidence"}).click();
+  expect((await result).status()).toBe(200);
+  await expect(page.getByText("Deterministic Assessment: CONTRADICTORY")).toBeVisible({timeout:20000});
+});
