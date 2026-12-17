@@ -1,0 +1,4 @@
+{
+  "python.defaultInterpreterPath": "/Users/chloelee/.gemini/antigravity/brain/5d619662-6700-451d-955f-9891e662e178/scratch/fetch-venv/bin/python",
+  "python.analysis.extraPaths": ["integrations/fetch-agent"]
+}
