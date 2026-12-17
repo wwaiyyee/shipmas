@@ -49,12 +49,13 @@ def render(payload: object) -> str:
 
 
 def backend_query():
-    origin = os.getenv("FETCH_BACKEND_URL", "").strip().rstrip("/")
+    bound = os.getenv("APP_SERVICE_URL", "").strip()
+    origin = (bound or os.getenv("FETCH_BACKEND_URL", "").strip()).rstrip("/")
     secret = os.getenv("FETCH_BACKEND_SECRET", "").strip()
     if origin:
         url = urlsplit(origin)
-        if (not url.hostname or url.username is not None or url.path or url.query or url.fragment
-                or url.scheme != "https" or not secret or len(secret) < 32):
+        if (not url.hostname or url.username is not None or (url.path and not bound) or url.query or url.fragment
+                or url.scheme not in ({"https", "http"} if bound else {"https"}) or not secret or len(secret) < 32):
             raise ValueError("Set a trusted HTTPS backend origin and a strong service secret")
 
     async def query(question: str) -> str:

@@ -1,10 +1,15 @@
 """Fetch Chat Protocol handler. Only the public launcher enables telemetry."""
+from __future__ import annotations
+
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from uagents import Agent, Context, Protocol
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from uagents import Agent, Context
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement, ChatMessage, TextContent, chat_protocol_spec,
 )
@@ -40,6 +45,8 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage, query: Query,
 def build_agent(name: str, seed: str, query: Query, *,
                 endpoint: str | None = None, port: int = 8000,
                 track: Callable[[str], None] | None = None) -> Agent:
+    from uagents import Agent, Context, Protocol
+
     if not name.strip() or not seed.strip():
         raise ValueError("AGENT_NAME and AGENT_SEED are required")
     agent = Agent(name=name, seed=seed, endpoint=endpoint, port=port,

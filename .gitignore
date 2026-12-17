@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local secrets and Python runtime artifacts
+/env
+__pycache__/
+*.pyc
+uagents_core.log
