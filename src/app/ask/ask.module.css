@@ -1,0 +1,29 @@
+.page {
+  min-height: 100vh;
+  background: #f8f8f4;
+  color: #192822;
+  padding: clamp(2rem, 8vw, 6rem) 1.25rem;
+  line-height: 1.55;
+}
+.page > div { max-width: 42rem; margin: auto; }
+.page a { color: #11665c; font-weight: 700; }
+.page h1 { font-size: clamp(2.3rem, 8vw, 4.25rem); line-height: 1.1; letter-spacing: -.05em; margin: 2rem 0 1rem; }
+.page form { margin: 2rem 0; }
+.page label, .page h2 { font-weight: 600; }
+.page textarea {
+  display: block;
+  padding: 1rem;
+  width: 100%;
+  min-height: 7rem;
+  background: white;
+  border: 1px solid #7b8982;
+  border-radius: .8rem;
+  margin: .6rem 0 1rem;
+}
+.page button { padding: .8rem 1.3rem; border-radius: .6rem; background: #075e54; color: white; cursor: pointer; }
+.page button:disabled { opacity: .6; cursor: default; }
+.page section { border-top: 1px solid #becac3; padding: 1rem 0; }
+.page h2 { font-size: 1.25rem; }
+.page p { margin: .5rem 0; overflow-wrap: anywhere; }
+.page [aria-live] p { font-size: .95rem; color: #46574e; }
+.page [aria-live] + button { margin-top: 1rem; color: #075e54; border: 1px solid; background: transparent; }
