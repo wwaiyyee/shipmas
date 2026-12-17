@@ -1,0 +1,22 @@
+.page{min-height:100vh;background:#f8f8f4;color:#192822;line-height:1.55;padding:24px 5vw 64px}
+.page>div{max-width:1040px;margin:auto}
+.page nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.page nav{padding-bottom:24px;border-bottom:1px solid #cdd7d2}
+.page header{padding:56px 0 36px;max-width:570px;font-size:19px}
+.page a,.page small{font-weight:bold;color:#075e54}
+.page small{font: bold 13px monospace;letter-spacing:.08em}
+.page h1{font-size:clamp(55px,8vw,88px);letter-spacing:-.065em;line-height:1.15;margin:6px 0 16px}
+.page h2,.page h3{font-size:23px;letter-spacing:-.035em;font-weight:700}
+.page p{margin:10px 0 16px}
+.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:30px;align-items:start}
+.page article,.page aside{background:white;border:1px solid #d6dfda;border-radius:20px;padding:26px;overflow-wrap:anywhere}
+.page article{margin-top:16px}
+.page aside{background:#e7efe8}
+.page aside>p{font-size:14px}
+.page button{background:#075e54;color:white;border-radius:10px;font-weight:bold;padding:12px 18px;cursor:pointer}
+.page button:disabled{opacity:.65;cursor:default}
+.page .light{background:transparent;color:#075e54}
+.page label{display:block;font-weight:600;margin:16px 0}
+.page input:not([type=checkbox]),.page select{display:block;width:100%;background:white;border:1px solid #70847a;border-radius:8px;padding:10px;margin-top:6px}
+.page [role=status]:not(:empty){padding:16px;background:#d7ee9b;border-radius:10px}
+@media(max-width:760px){.grid{grid-template-columns:100%}.page header{padding:32px 0 15px}.page nav{font-size:14px}.page article,.page aside{padding:20px}}

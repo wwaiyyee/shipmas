@@ -1,0 +1,17 @@
+.page{background:#f8f8f4;color:#192822;min-height:100vh;padding:0 max(6vw,calc(50% - 555px));line-height:1.5}
+.page header,.page nav{display:flex;justify-content:space-between;gap:20px}
+.page header{padding:24px 0;border-bottom:1px solid #c7cec7}
+.page a{color:#075e54;font-weight:600}
+.page a:hover{text-decoration:underline}
+.page section{position:relative;padding:clamp(50px,7vw,100px) 0}
+.page section div{max-width:440px;font-size:19px}
+.page p,.page small{font: bold 12px monospace;letter-spacing:.09em;color:#506963}
+.page h1{font-size:clamp(64px,8vw,110px);letter-spacing:-.075em;line-height:.94;margin:24px 0}
+.page em{font-family:Georgia,serif;color:#075e54}
+.page svg{position:absolute;width:40%;right:0;top:50%;transform:translateY(-50%)}
+.page section a{display:inline-block;background:#075e54;color:white;border-radius:12px;padding:14px 22px;margin-top:28px}
+.page nav>*{flex:1;padding:25px 0;border-top:2px solid #075e54;font-weight:400}
+.page h2{font-size:25px;font-weight:700;margin:10px 0 6px;letter-spacing:-.04em}
+.page nav div{color:#5b675e;border-color:#bcc5be}
+.page footer{padding:24px 0;font-size:14px;color:#52635a}
+@media(max-width:850px){.page svg{display:none}.page nav{display:block}.page section{padding:45px 0}}
