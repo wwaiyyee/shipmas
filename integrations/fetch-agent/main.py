@@ -40,7 +40,11 @@ async def deliver(identity, envelope, message):
     async with httpx.AsyncClient(timeout=3, trust_env=False, follow_redirects=False) as client:
         record = await client.get(f"{network.almanac_api}/agents/{envelope.sender}")
         record.raise_for_status()
-        allowed = {network.mailbox_endpoint, network.proxy_endpoint}
+        allowed = {
+            network.mailbox_endpoint,
+            network.proxy_endpoint,
+            "https://api.flockx.io/v2/chats/webhook/agent",
+        }
         endpoint = next((item["url"] for item in record.json()["endpoints"]
                          if item.get("url") in allowed), None)
         if not endpoint:
