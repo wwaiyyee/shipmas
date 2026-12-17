@@ -27,3 +27,17 @@
 .page p { margin: .5rem 0; overflow-wrap: anywhere; }
 .page [aria-live] p { font-size: .95rem; color: #46574e; }
 .page [aria-live] + button { margin-top: 1rem; color: #075e54; border: 1px solid; background: transparent; }
+.page fieldset { min-width: 0; border: 0; padding: 0; }
+.page fieldset label { display: block; margin-top: .75rem; }
+.page fieldset input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid #7b8982;
+  border-radius: .65rem;
+  background: white;
+  color: #192822;
+}
+.page fieldset button[type="button"] { background: transparent; color: #075e54; border: 1px solid; margin-bottom: .5rem; }
