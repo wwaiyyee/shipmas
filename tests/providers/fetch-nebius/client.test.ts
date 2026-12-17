@@ -40,3 +40,17 @@ it("does not retry or leak a failed provider response", async () => {
   await expect(run()).rejects.toThrow(/^UNAVAILABLE$/);
   expect(call).toHaveBeenCalledTimes(1);
 });
+it("stops a stalled inference without retries", async () => {
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  try {
+    call.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.reject(controller.signal.reason);
+    });
+    await expect(run()).rejects.toThrow("TIMEOUT");
+    expect(call).toHaveBeenCalledTimes(1);
+  } finally {
+    timeout.mockRestore();
+  }
+});
