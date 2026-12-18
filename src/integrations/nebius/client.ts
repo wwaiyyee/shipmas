@@ -18,7 +18,7 @@ const completion = z.object({
 });
 
 export class InferenceError extends Error {
-  constructor(code: "CONFIG" | "UNAVAILABLE" | "TIMEOUT" | "INVALID_OUTPUT") {
+  constructor(code: "CONFIG" | "UNAVAILABLE" | "TIMEOUT" | "INVALID_OUTPUT" | "PAYMENT_REQUIRED") {
     super(code);
     this.name = "InferenceError";
   }
@@ -48,9 +48,14 @@ export async function infer<S extends z.ZodObject>(
       method: "POST", redirect: "error", cache: "no-store", signal, body,
       headers: { Authorization: "Bearer " + NEBIUS_API_KEY, "Content-Type": "application/json" },
     });
+    if (response.status === 402) {
+      console.warn("Nebius inference unavailable: check Token Factory credits (HTTP 402)");
+      throw new InferenceError("PAYMENT_REQUIRED");
+    }
     if (!response.ok) throw new InferenceError("UNAVAILABLE");
     raw = await response.json();
   } catch (error) {
+    if (error instanceof InferenceError) throw error;
     if (signal.aborted) throw new InferenceError("TIMEOUT");
     throw new InferenceError(error instanceof SyntaxError ? "INVALID_OUTPUT" : "UNAVAILABLE");
   }

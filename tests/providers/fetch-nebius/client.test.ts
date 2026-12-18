@@ -40,6 +40,16 @@ it("does not retry or leak a failed provider response", async () => {
   await expect(run()).rejects.toThrow(/^UNAVAILABLE$/);
   expect(call).toHaveBeenCalledTimes(1);
 });
+it("distinguishes a credit failure without retrying or logging provider details", async () => {
+  const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    call.mockResolvedValueOnce(new Response("private", { status: 402 }));
+    await expect(run()).rejects.toThrow(/^PAYMENT_REQUIRED$/);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("credits"));
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private");
+  } finally { log.mockRestore(); }
+});
 it("stops a stalled inference without retries", async () => {
   const controller = new AbortController();
   const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);

@@ -73,7 +73,9 @@ export default function Ask() {
       }
     } catch (error) {
       setMessage(error instanceof Error && error.message === "Limited"
-        ? "Too many requests. Try again in a minute." : "Service unavailable. Please retry.");
+        ? "Too many requests. Try again in a minute."
+        : fresh ? "We couldn't confirm your request. Retry the same question."
+        : "The queue check is unavailable. No estimate was returned. Try again later.");
     } finally { setBusy(false); }
   }
 
