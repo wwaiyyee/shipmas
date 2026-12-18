@@ -27,7 +27,14 @@ export class InferenceError extends Error {
 export async function infer<S extends z.ZodObject>(
   instruction: string, input: unknown, schema: S,
 ) {
-  const settings = config.safeParse(process.env);
+  const modelId = process.env.NEBIUS_MODEL_ID?.trim();
+  const legacy = process.env.NEBIUS_MODEL?.trim();
+  if (modelId && legacy && modelId !== legacy) throw new InferenceError("CONFIG");
+  const settings = config.safeParse({
+    NEBIUS_API_KEY: process.env.NEBIUS_API_KEY,
+    NEBIUS_BASE_URL: process.env.NEBIUS_BASE_URL,
+    NEBIUS_MODEL: modelId || legacy,
+  });
   if (!settings.success) throw new InferenceError("CONFIG");
   const { NEBIUS_API_KEY, NEBIUS_MODEL, NEBIUS_BASE_URL } = settings.data;
   const body = JSON.stringify({

@@ -11,12 +11,23 @@ beforeEach(() => {
   vi.stubEnv("NEBIUS_BASE_URL", "https://api.tokenfactory.eu-south1.nebius.com/v1/");
   vi.stubEnv("NEBIUS_API_KEY", "fixture");
   vi.stubEnv("NEBIUS_MODEL", "fixture-model");
+  vi.stubEnv("NEBIUS_MODEL_ID", undefined);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 function fixture(content: string, usage?: unknown) {
   return Response.json({ model: "fixture-model", usage,
     choices: [{ finish_reason: "stop", message: { content } }] });
 }
+it("uses the sponsor model ID and blocks divergent worker configuration", async () => {
+  vi.stubEnv("NEBIUS_MODEL_ID", "fixture-model");
+  vi.stubEnv("NEBIUS_MODEL", undefined);
+  call.mockResolvedValueOnce(fixture('{"intent":"QUEUE_COUNT"}'));
+  expect((await run()).meta.modelId).toBe("fixture-model");
+  expect(JSON.parse(call.mock.calls[0][1].body).model).toBe("fixture-model");
+  vi.stubEnv("NEBIUS_MODEL", "different");
+  await expect(run()).rejects.toThrow("CONFIG");
+  expect(call).toHaveBeenCalledOnce();
+});
 it("records only reported usage and measures elapsed time", async () => {
   const json = '{"intent":"QUEUE_COUNT"}';
   call.mockResolvedValueOnce(fixture(json, { prompt_tokens: 10, completion_tokens: 0 }))

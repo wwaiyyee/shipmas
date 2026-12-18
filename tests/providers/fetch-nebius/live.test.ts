@@ -8,6 +8,7 @@ vi.mock("server-only", () => ({}));
 it.skipIf(process.env.RUN_NEBIUS_SMOKE !== "1" || !!process.env.CI)(
   "extracts a synthetic queue intent through Token Factory", async () => {
     expect(process.env.NEBIUS_MODEL).toBe("zai-org/GLM-5.4");
+    expect(process.env.NEBIUS_MODEL_ID).toBe(process.env.NEBIUS_MODEL);
     const result = await parseRequest("How many people are in the queue at Example Café?", [
       { name: "Example Café", aliases: [], locationId: assignmentId },
     ]);

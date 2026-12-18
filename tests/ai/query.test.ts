@@ -14,6 +14,7 @@ const reports = (counts: number[], age = 0) => ({
 function provider(value: unknown) {
   vi.stubEnv("NEBIUS_API_KEY", "test-only");
   vi.stubEnv("NEBIUS_MODEL", "fixture");
+  vi.stubEnv("NEBIUS_MODEL_ID", "fixture");
   vi.stubEnv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
     model: "fixture", choices: [{finish_reason: "stop", message: {content: JSON.stringify(value)}}],
