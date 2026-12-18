@@ -40,16 +40,26 @@ class ServiceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.head("/submit")).status_code, 503)
 
     async def test_signed_round_trip(self):
+        await self.check_round_trip(main.network.mailbox_endpoint)
+
+    async def test_flockx_signed_round_trip(self):
+        with self.assertLogs(main.logger, level="INFO") as logs:
+            await self.check_round_trip("https://api.flockx.io/v2/chats/webhook/agent")
+        self.assertIn("flockx ack HTTP 200", logs.output[0])
+        self.assertIn("flockx reply HTTP 200", logs.output[1])
+        self.assertNotIn(self.env.sender, str(logs.output))
+
+    async def check_round_trip(self, endpoint):
         calls = []
         def handle(req):
             if req.method == "GET":
-                return httpx.Response(200, json={"endpoints":[{"url":main.network.mailbox_endpoint}]})
+                return httpx.Response(200, json={"endpoints":[{"url":endpoint}]})
             if req.url.host == "app.test":
                 self.assertEqual(req.url.path, "/binding/api/intelligence/query")
                 self.assertEqual(req.headers["authorization"], "Bearer " + "s"*32)
                 calls.append("query")
                 return httpx.Response(200, json=sample())
-            self.assertEqual(str(req.url), main.network.mailbox_endpoint)
+            self.assertEqual(str(req.url), endpoint)
             reply = main.Envelope.model_validate_json(req.content)
             self.assertTrue(reply.verify())
             self.assertEqual(reply.session, self.env.session)

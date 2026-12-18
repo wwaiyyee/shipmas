@@ -1,5 +1,6 @@
 """Request-scoped Fetch Chat Protocol transport for Vercel. Registration is separate."""
 import asyncio
+import logging
 import os
 import struct
 import time
@@ -16,6 +17,12 @@ from backend_client import backend_query
 from fetch_users_ping import DEFAULT_USERS_ENDPOINT, track_shipmas_user
 
 network = AgentverseConfig()
+# httpx INFO request lines include the sender's address in the Almanac URL.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+routes = {network.mailbox_endpoint: "mailbox", network.proxy_endpoint: "proxy",
+          "https://api.flockx.io/v2/chats/webhook/agent": "flockx"}
 
 
 class Replies:
@@ -30,7 +37,13 @@ class Replies:
                          session=self.request.session, schema_digest=Model.build_schema_digest(message))
         reply.encode_payload(message.model_dump_json())
         reply.sign(self.identity)
-        response = await self.client.post(self.endpoint, json=reply.model_dump(mode="json"))
+        kind = "ack" if isinstance(message, ChatAcknowledgement) else "reply"
+        try:
+            response = await self.client.post(self.endpoint, json=reply.model_dump(mode="json"))
+        except httpx.HTTPError:
+            logger.warning("Fetch callback %s %s transport failure", routes[self.endpoint], kind)
+            raise
+        logger.info("Fetch callback %s %s HTTP %d", routes[self.endpoint], kind, response.status_code)
         response.raise_for_status()
 
 
@@ -40,14 +53,10 @@ async def deliver(identity, envelope, message):
     async with httpx.AsyncClient(timeout=3, trust_env=False, follow_redirects=False) as client:
         record = await client.get(f"{network.almanac_api}/agents/{envelope.sender}")
         record.raise_for_status()
-        allowed = {
-            network.mailbox_endpoint,
-            network.proxy_endpoint,
-            "https://api.flockx.io/v2/chats/webhook/agent",
-        }
         endpoint = next((item["url"] for item in record.json()["endpoints"]
-                         if item.get("url") in allowed), None)
+                         if item.get("url") in routes), None)
         if not endpoint:
+            logger.warning("Fetch callback destination unsupported")
             return 502
         context = Replies(client, identity, envelope, endpoint)
         await handle_chat(context, envelope.sender, message, backend_query(), track_shipmas_user)
