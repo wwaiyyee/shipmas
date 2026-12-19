@@ -31,3 +31,11 @@ for (const [verdict, min, max, age, expected] of [
     await expect(card.getByRole("button")).toBeDisabled();
   });
 }
+
+test("queue guidance is accessible even without a venue lookup", async ({ page }) => {
+  await page.goto("/ask");
+  const field = page.getByLabel("Which queue do you want to check?");
+  await expect(field).toHaveAccessibleDescription(/café name and branch.*No street address or Maps link needed/);
+  await expect(field).toBeEditable();
+  await expect(page.getByRole("button", { name: "Check reports" })).toBeDisabled();
+});
