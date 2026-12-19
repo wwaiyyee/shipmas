@@ -32,3 +32,14 @@ export async function parseRequest(input: unknown, venues: readonly Venue[]) {
     locationId: venue.locationId, observationType: "QUEUE_COUNT",
   }) };
 }
+
+// Fetch can express an exact queue lookup without a model round trip.
+// Match the entire message against a single enabled venue, never a substring.
+export function exactFetchQueue(text: string, venues: readonly Venue[]) {
+  const match = /^(?:@thehumanapi )?how many people (?:are )?(?:in (?:the )?(?:queue|line)|queuing) at (.+?)(?: (?:right )?now)?[?.]?$/u
+    .exec(normalize(text));
+  if (!match) return;
+  const matches = venues.filter(v => [v.name, ...v.aliases].some(name => normalize(name) === match[1]));
+  if (matches.length !== 1) return;
+  return intelligenceQuery.parse({locationId: matches[0].locationId, observationType: "QUEUE_COUNT"});
+}
