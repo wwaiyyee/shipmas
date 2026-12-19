@@ -51,7 +51,15 @@ def render(payload: object) -> str:
 
 def backend_query():
     bound = os.getenv("APP_SERVICE_URL", "").strip()
-    origin = (bound or os.getenv("FETCH_BACKEND_URL", "").strip()).rstrip("/")
+    # Use the public app route in production. Preview bindings must remain
+    # isolated, and neither incoming headers nor chat content can select a host.
+    configured = os.getenv("FETCH_BACKEND_URL", "").strip()
+    domain = os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+    if os.getenv("VERCEL_ENV") == "production" and (domain or configured):
+        bound = ""
+        if domain:
+            configured = "https://" + domain
+    origin = (bound or configured).rstrip("/")
     secret = os.getenv("FETCH_BACKEND_SECRET", "").strip()
     if origin:
         url = urlsplit(origin)
@@ -62,6 +70,7 @@ def backend_query():
     async def query(question: str) -> str:
         if not origin:
             raise ConnectionError("Intelligence backend not configured")
+        logging.getLogger(__name__).info("Intelligence query route: %s", "binding" if bound else "https")
         try:
             async with httpx.AsyncClient(timeout=9, follow_redirects=False, trust_env=False) as client:
                 async with client.stream("POST", origin + "/api/intelligence/query",

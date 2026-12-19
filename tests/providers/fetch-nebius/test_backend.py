@@ -35,6 +35,36 @@ class BackendTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("8–10", reply)
         self.assertNotIn("untrusted", reply)
 
+    async def test_production_avoids_unreachable_binding_without_crossing_previews(self):
+        for env, domain, expected in [
+            ("production", "live.example.com", "https://live.example.com"),
+            ("production", "", "https://api.example.com"),
+            ("preview", "live.example.com", "http://internal.test/app"),
+            ("development", "live.example.com", "http://internal.test/app"),
+        ]:
+            with self.subTest(env=env, domain=domain), patch.dict(os.environ, {
+                "APP_SERVICE_URL": "http://internal.test/app",
+                "VERCEL_ENV": env, "VERCEL_PROJECT_PRODUCTION_URL": domain,
+            }):
+                calls = []
+
+                def handle(req):
+                    calls.append(str(req.url))
+                    if env == "production" and req.url.host == "internal.test":
+                        raise httpx.ConnectError("unreachable binding")
+                    return httpx.Response(200, json=sample())
+
+                with httpx_client(handle):
+                    await backend_query()("Queue?")
+                self.assertEqual(calls, [expected + "/api/intelligence/query"])
+
+    def test_invalid_public_origin_is_rejected(self):
+        for origin in ["http://example.com", "https://user@example.com", "https://example.com/path"]:
+            with patch.dict(os.environ, {"VERCEL_ENV": "production", "FETCH_BACKEND_URL": origin,
+                                         "APP_SERVICE_URL": "http://internal.test"}):
+                with self.assertRaises(ValueError):
+                    backend_query()
+
     async def test_redirect_never_followed(self):
         def redirect(req):
             self.assertEqual(req.url.host, "api.example.com")
