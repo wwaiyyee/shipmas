@@ -34,7 +34,11 @@ def render(payload: object) -> str:
     if len(a.observedAt) != a.contributorCount:
         raise ValueError("Invalid report count")
     if a.verdict == "INSUFFICIENT":
-        return "Too few recent human reports. Request fresh observations in RealityCheck."
+        excluded = "Reports outside the time window were excluded." in a.limitations
+        reason = ("The previous queue reports expired." if excluded and not a.contributorCount
+                  else "There are too few recent reports for a queue estimate.")
+        return (f"{reason} I need two reports from the last 15 minutes. "
+                "Request a fresh check in RealityCheck: https://the-human-api-nine.vercel.app/ask")
     if a.verdict == "CONTRADICTORY":
         return "Human reports disagree. No reliable estimate. Request a fresh check in RealityCheck."
     if (data.get("provenance") != "SELF_REPORTED" or a.contributorCount < 2
