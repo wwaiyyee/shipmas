@@ -75,6 +75,22 @@ class BackendTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(logged.output, ["WARNING:backend_client:Intelligence query HTTP 307"])
 
+    def test_insufficient_distinguishes_expired_from_missing_without_showing_old_counts(self):
+        for excluded in (False, True):
+            for count in (0, 1):
+                with self.subTest(excluded=excluded, count=count):
+                    payload = sample()
+                    a = payload["data"]["assessment"]
+                    a.update(verdict="INSUFFICIENT", contributorCount=count,
+                             observedAt=a["observedAt"][:count], min=None, max=None)
+                    if excluded:
+                        a["limitations"].append("Reports outside the time window were excluded.")
+                    reply = render(payload)
+                    self.assertEqual("expired" in reply, excluded and count == 0)
+                    self.assertIn("15 minutes", reply)
+                    self.assertIn("vercel.app/ask", reply)
+                    self.assertNotIn("in line", reply)
+
     def test_bad_evidence(self):
         for change in [{"physicalPresenceVerified": True}, {"max": 99}, {"min": True},
                        {"observedAt": ["2000-01-01T00:00:00Z"] * 2}]:
