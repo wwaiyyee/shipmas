@@ -1,5 +1,6 @@
 """Server-to-server adapter for the shared intelligence query route."""
 from datetime import datetime, timezone
+import logging
 import json
 import os
 from typing import Literal
@@ -67,6 +68,7 @@ def backend_query():
                                          headers={"Authorization": "Bearer " + secret},
                                          json={"question": question}) as response:
                     if response.status_code != 200:
+                        logging.getLogger(__name__).warning("Intelligence query HTTP %d", response.status_code)
                         raise ConnectionError("Intelligence unavailable")
                     body = bytearray()
                     async for chunk in response.aiter_bytes():
@@ -75,6 +77,7 @@ def backend_query():
                         body.extend(chunk)
             return render(json.loads(body))
         except (httpx.HTTPError, ValidationError, ValueError, RecursionError) as error:
+            logging.getLogger(__name__).warning("Intelligence query failed: %s", type(error).__name__)
             raise ConnectionError("Invalid intelligence response") from error
 
     return query

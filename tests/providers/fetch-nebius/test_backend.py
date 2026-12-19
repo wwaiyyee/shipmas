@@ -40,8 +40,10 @@ class BackendTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(req.url.host, "api.example.com")
             return httpx.Response(307, headers={"location": "https://other.example.com/"})
 
-        with httpx_client(redirect), self.assertRaises(ConnectionError):
+        with self.assertLogs("backend_client", level="WARNING") as logged, httpx_client(redirect), self.assertRaises(ConnectionError):
             await backend_query()("Queue?")
+
+        self.assertEqual(logged.output, ["WARNING:backend_client:Intelligence query HTTP 307"])
 
     def test_bad_evidence(self):
         for change in [{"physicalPresenceVerified": True}, {"max": 99}, {"min": True},

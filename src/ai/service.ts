@@ -13,7 +13,7 @@ const body = z.union([z.strictObject({ question }), intelligenceQuery]);
 export function isFetchCaller(request: Request): boolean {
   const auth = request.headers.get("authorization");
   if (auth === null) return false;
-  const key = process.env.FETCH_BACKEND_SECRET;
+  const key = process.env.FETCH_BACKEND_SECRET?.trim();
   if (!key || key.length < 32) throw new ServiceError("UNAVAILABLE");
   const received = Buffer.from(auth);
   const expected = Buffer.from("Bearer " + key);
