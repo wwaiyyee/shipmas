@@ -15,3 +15,12 @@ it("only converts a complete single-venue queue question",()=>{
       expect(exactFetchQueue(q,[])).toBeUndefined();
     }));
 });
+
+it("routes recent observations and waiting questions only for approved names", () => {
+  const cafe = { ...venue, aliases: ["103 Coffee"] };
+  for (const q of ["Are there any recent queue observations for 103 Coffee?",
+    "How many people are waiting at 103 Coffee @ Sri Petaling?"]) {
+    expect(exactFetchQueue(q, [cafe])?.locationId).toBe(cafe.locationId);
+    expect(exactFetchQueue(q + " Show individual scores", [cafe])).toBeUndefined();
+  }
+});

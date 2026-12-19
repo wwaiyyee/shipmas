@@ -37,20 +37,26 @@ def render(payload: object) -> str:
         excluded = "Reports outside the time window were excluded." in a.limitations
         reason = ("The previous queue reports expired." if excluded and not a.contributorCount
                   else "There are too few recent reports for a queue estimate.")
-        return (f"{reason} I need two reports from the last 15 minutes. "
+        return (f"{reason} {a.contributorCount} of 2 required self-reports in the last 15 minutes. "
                 "Request a fresh check in RealityCheck: https://the-human-api-nine.vercel.app/ask")
     if a.verdict == "CONTRADICTORY":
-        return "Human reports disagree. No reliable estimate. Request a fresh check in RealityCheck."
+        return (f"Human reports disagree. {a.contributorCount} self-reports in the last 15 minutes. "
+                "No reliable estimate. Request a fresh check in RealityCheck.")
     if (data.get("provenance") != "SELF_REPORTED" or a.contributorCount < 2
             or a.min is None or a.max is None or not 0 <= a.max - a.min <= 2):
         raise ValueError("Invalid evidence")
     now = datetime.now(timezone.utc)
+    oldest_seconds = 0.0
     for stamp in a.observedAt:
-        if not stamp.endswith("Z") or not -30 <= (now - datetime.fromisoformat(stamp)).total_seconds() <= 900:
+        if not stamp.endswith("Z"):
             raise ValueError("Invalid observation time")
+        age = (now - datetime.fromisoformat(stamp)).total_seconds()
+        if not -30 <= age <= 900:
+            raise ValueError("Invalid observation time")
+        oldest_seconds = max(oldest_seconds, age)
     count = str(a.min) if a.min == a.max else f"{a.min}–{a.max}"
     return (f"The Human API: {count} in line. {a.contributorCount} consistent self-reports "
-            f"at {', '.join(a.observedAt)}. Agreement cannot verify presence or truth.")
+            f"within the last {min(15, int(oldest_seconds // 60) + 1)} min. Agreement cannot verify presence or truth.")
 
 
 def backend_query():
@@ -82,6 +88,8 @@ def backend_query():
                                          json={"question": question}) as response:
                     if response.status_code != 200:
                         logging.getLogger(__name__).warning("Intelligence query HTTP %d", response.status_code)
+                        if response.status_code == 429:
+                            return "Queue lookup limit reached. Please try again later."
                         raise ConnectionError("Intelligence unavailable")
                     body = bytearray()
                     async for chunk in response.aiter_bytes():
