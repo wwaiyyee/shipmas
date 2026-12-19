@@ -24,7 +24,7 @@ for (const [verdict, min, max, age, expected] of [
     await page.getByRole("button",{name:"Check reports"}).click();
     const card = page.getByRole("region",{name:"Queue status"});
     await expect(card).toContainText(expected);
-    if (age > 900 || verdict !== "CONSISTENT") await expect(card).not.toContainText("people in the queue");
+    if (age > 900 || verdict !== "CONSISTENT") await expect(card.locator(".range")).toHaveText("Unresolved");
     const sent = page.waitForRequest("**/api/requests");
     await card.getByRole("button").click();
     expect((await sent).postDataJSON()).toEqual({ question });

@@ -1,13 +1,19 @@
+// Adapted from Shelled Cloud QueueStatus, run-1797617049937-kdkih.
 import { useEffect, useState } from "react";
 import type { Assessment } from "@/contracts";
-import { explainAssessment } from "@/agents/evidence";
+import "./queue.css";
 
-const badges = {
-  CONSISTENT: ["Consistent", "#D1FAE5", "#065F46"],
-  CONTRADICTORY: ["Reports disagree", "#FEF3C7", "#92400E"],
-  INSUFFICIENT: ["Insufficient reports", "#F3F4F6", "#374151"],
-  EXPIRED: ["Expired", "#F3F4F6", "#374151"],
+const verdictCopy = {
+  CONSISTENT: { label: "Reports agree", tone: "positive", description: "Recent counts differ by at most two people." },
+  CONTRADICTORY: { label: "Reports conflict", tone: "warning", description: "Reports disagree. No reliable queue estimate." },
+  INSUFFICIENT: { label: "Not enough reports", tone: "muted", description: "Too few recent reports for a queue estimate." },
+  EXPIRED: { label: "Expired", tone: "muted", description: "Reports expired. Request a fresh check." },
 };
+
+function formatAge(age: number) {
+  const minutes = Math.max(0, Math.floor(age / 60000));
+  return minutes === 0 ? "just now" : minutes + " min ago";
+}
 
 type Props = { value: Assessment; disabled: boolean; onRequest: () => void };
 
@@ -17,27 +23,37 @@ export function QueueStatusCard({ value, disabled, onRequest }: Props) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const ages = value.observedAt.map(t => Math.max(0, now - Date.parse(t)));
-  // A range cannot be recomputed when one source expires without the individual counts.
-  const expired = ages.some(age => age > 900000) ||
+  const { verdict, min, max, contributorCount, observedAt } = value;
+  const ages = observedAt.map(t => now - Date.parse(t));
+  // An aggregate range cannot be recomputed after one contributor expires.
+  const stale = ages.some(age => age > 900000) ||
     (!ages.length && value.limitations.includes("Reports outside the time window were excluded."));
-  const [label, background, color] = badges[expired ? "EXPIRED" : value.verdict];
-  return <section aria-label="Queue status" style={{
-    background: "#FDF6EC", color: "#3B1F0C", border: "1px solid #E8D5B7",
-    maxWidth: 390, borderRadius: 16, padding: 20, boxSizing: "border-box",
-  }}>
-    <strong style={{ background, color, padding: "4px 10px", borderRadius: 16 }}>{label}</strong>
-    <h2 style={{ marginTop: 14 }}>{expired ? "Reports expired. Check again." : explainAssessment(value)}</h2>
-    <p>Self-reported · Presence unverified</p>
-    <p>{value.contributorCount} {value.contributorCount === 1 ? "contributor" : "contributors"}</p>
-    {value.observedAt.map((stamp, i) => <p key={i}>
-      <time dateTime={stamp}>{new Date(stamp).toLocaleTimeString()}</time>
-      {" · "}{ages[i] < 60000 ? "Under 1 min ago" : Math.floor(ages[i] / 60000) + " min ago"}
-    </p>)}
-    <button type="button" disabled={disabled} onClick={onRequest}
-      style={{ margin: "12px 0", width: "100%", border: "2px solid #0D9488" }}>
-      Request fresh observations
+  const copy = verdictCopy[stale ? "EXPIRED" : verdict];
+  const rangeAvailable = verdict === "CONSISTENT" && !stale && min != null && max != null;
+  return <section className="queue-card" aria-label="Queue status">
+    <div className="venue-row">
+      <h2>Queue status</h2>
+      <span className={`verdict-pill ${copy.tone}`}>{copy.label}</span>
+    </div>
+    <div className={`signal-panel ${copy.tone}`}>
+      <span className="range-label">Observed queue</span>
+      {rangeAvailable ? <strong className="range">
+        {min === max ? min : [min, max].join("–")}<small>{min === 1 && max === 1 ? " person" : " people"}</small>
+      </strong> : <strong className="range muted-range">Unresolved</strong>}
+      <p>{copy.description}</p>
+    </div>
+    <div className="trust-note"><span className="shield" aria-hidden="true">◌</span>
+      <span><strong>Presence unverified.</strong> Reports are self-reported and cannot confirm who is at the venue.</span>
+    </div>
+    <div className="observations">
+      <div className="section-heading"><span>Report ages</span><span>{contributorCount} received</span></div>
+      <ul>{observedAt.map((timestamp, index) => <li key={index}>
+        <span className="report-mark" /> Self-reported observation
+        <time dateTime={timestamp}>{formatAge(ages[index])}</time>
+      </li>)}</ul>
+    </div>
+    <button className="request-button" type="button" onClick={onRequest} disabled={disabled}>
+      Request fresh observations <span aria-hidden="true">↗</span>
     </button>
-    <small>The Human API · RealityCheck · Queue data only</small>
   </section>;
 }
