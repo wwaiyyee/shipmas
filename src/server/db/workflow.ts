@@ -1,3 +1,4 @@
+import { inferenceSettings } from "@/integrations/inference";
 import "server-only";
 import { z } from "zod";
 import { approvedVenue } from "@/agents/request";
@@ -21,7 +22,7 @@ export async function enabledVenues() {
 
 type Dependencies = Parameters<typeof createDraftResolver>;
 export async function prepareWorkflow(): Promise<Dependencies> {
-  if (!process.env.NEBIUS_API_KEY || !process.env.NEBIUS_BASE_URL || !process.env.NEBIUS_MODEL)
+  if (!inferenceSettings().configured)
     throw new ServiceError("UNAVAILABLE");
   const venues = await enabledVenues();
   const {error} = await database().from("requests").select("draft_decision",{head:true}).limit(1);

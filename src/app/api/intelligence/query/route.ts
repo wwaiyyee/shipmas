@@ -1,3 +1,4 @@
+import { inferenceSettings } from "@/integrations/inference";
 import { z } from "zod";
 import { isFetchCaller, runIntelligenceQuery } from "@/ai/service";
 import { intelligenceQuery, question } from "@/contracts";
@@ -22,7 +23,7 @@ export function POST(req:Request) {
     const venues = await enabledVenues();
     if ("question" in input && venues.length) {
       // Owners set the maximum daily inference count. Fail closed without approval.
-      const cap = z.coerce.number().int().positive().max(10000).safeParse(process.env.NEBIUS_QUERY_DAILY_LIMIT);
+      const cap = z.coerce.number().int().positive().max(10000).safeParse(inferenceSettings().daily);
       if (!cap.success) throw new ServiceError("UNAVAILABLE");
       if (!await rpc("human_query_slot",{daily:cap.data},z.boolean())) throw new ServiceError("LIMITED");
     }

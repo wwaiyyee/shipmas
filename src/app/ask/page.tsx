@@ -134,7 +134,7 @@ export default function Ask() {
         {answer?.kind === "RESULT" && <Reports value={answer.assessment} />}
         {final && <Reports value={final} />}
         {answer && <p>
-          {answer.meta && <>Nebius · {answer.meta.modelId} · Inference {Math.round(answer.meta.durationMs)} ms · </>}
+          {answer.meta && <>{answer.meta.provider === "gemini" ? "Gemini" : "Nebius"} · {answer.meta.modelId} · Inference {Math.round(answer.meta.durationMs)} ms · </>}
           Total server time {Math.round(answer.totalMs)} ms
         </p>}
       </div>

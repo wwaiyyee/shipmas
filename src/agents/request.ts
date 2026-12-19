@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { id, intelligenceQuery, question } from "../contracts";
-import { infer } from "../integrations/nebius/client";
+import { infer } from "../integrations/inference";
 
 const label = z.string().trim().min(1).max(120);
 export const approvedVenue = z.strictObject({

@@ -23,7 +23,7 @@ export const intelligenceQuery = z.strictObject({
   maxAgeSeconds: z.int().min(0).max(900).optional(),
 });
 export const inferenceMeta = z.strictObject({
-  provider: z.literal("nebius"), modelId: text(256),
+  provider: z.enum(["gemini", "nebius"]), modelId: text(256),
   durationMs: z.number().nonnegative(),
   inputTokens: z.int().nonnegative().optional(),
   outputTokens: z.int().nonnegative().optional(),

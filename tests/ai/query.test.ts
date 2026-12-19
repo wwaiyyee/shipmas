@@ -12,6 +12,7 @@ const reports = (counts: number[], age = 0) => ({
   taskId: assignmentId, ...evaluate(counts.map(count => ({ count, observedAt })), now + age),
 });
 function provider(value: unknown) {
+  vi.stubEnv("AI_PROVIDER", "nebius");
   vi.stubEnv("NEBIUS_API_KEY", "test-only");
   vi.stubEnv("NEBIUS_MODEL", "fixture");
   vi.stubEnv("NEBIUS_MODEL_ID", "fixture");

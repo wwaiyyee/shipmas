@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { taskDraft } from "../contracts";
-import { infer } from "../integrations/nebius/client";
+import { infer } from "../integrations/inference";
 import { approvedVenue, type Venue } from "./request";
 
 const wording = z.strictObject({ focus: z.enum(["QUEUE", "COUNTER"]) });
