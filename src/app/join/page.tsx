@@ -130,8 +130,18 @@ export default function Join(){
           if(!auth.current)throw new Error("Sign-in unavailable.");
           const credentials={email:String(form.get("email")),password:String(form.get("password"))};
           const result=register?await auth.current.auth.signUp(credentials):await auth.current.auth.signInWithPassword(credentials);
-          if(result.error)throw new Error("Check your credentials or confirm your email and try again.");
-          return result.data.session?"Signed in.":"Check your email for a confirmation link.";
+          if(result.error){
+            const {code,status}=result.error;
+            if(code==="over_email_send_rate_limit")
+              throw new Error("Email limit reached. Wait up to an hour before registering again. If already confirmed, sign in.");
+            if(status===429)throw new Error("Too many attempts. Please wait before trying again.");
+            if(code==="email_address_not_authorized")
+              throw new Error("Email delivery is restricted. Ask the organizer to configure email delivery.");
+            if(code==="email_not_confirmed")throw new Error("Confirm your email before signing in. Check spam too.");
+            if(register && (status??0)>=500)throw new Error("Registration is temporarily unavailable. Ask the organizer to check the sign-up logs.");
+            throw new Error("Check your credentials or confirm your email and try again.");
+          }
+          return result.data.session?"Signed in.":"Check your inbox and spam for a confirmation link. Already confirmed? Sign in.";
         });
       }}>
         <h2>{register?"Create account":"Volunteer sign-in"}</h2>
