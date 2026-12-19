@@ -64,6 +64,11 @@ async function ack(eventId:string,leaseId:string,success:boolean) {
 }
 
 // For P1's authenticated internal workflow handler only.
+export function leaseTaskEvents() {
+  return rpc("human_lease_filtered", {batch:1, tasks_only:true},
+    z.array(lease.refine(event => event.type !== "REQUEST_CREATED")).max(1));
+}
+
 export const workerServices: Omit<HumanServices,"claimTask"|"submitObservation"> = {
   createTask: input => create(null,id.parse(input.requestId),input),
   listValidSubmissions: target => rpc("human_reports",{target:id.parse(target)},z.array(submission).max(3)),

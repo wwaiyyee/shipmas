@@ -73,3 +73,24 @@ test("opt-in hosted board returns a public array",async({request})=>{
   expect(response.status()).toBe(200);
   expect(Array.isArray((await response.json()).data)).toBe(true);
 });
+
+for(const [status,code,message] of [
+  [429,"over_email_send_rate_limit","Email limit reached"],
+  [429,"over_request_rate_limit","Too many attempts"],
+  [403,"email_address_not_authorized","Email delivery is restricted"],
+  [500,"unexpected_failure","Registration is temporarily unavailable"],
+] as const){
+  test("registration explains "+code,async({page})=>{
+    await page.route("**/api/tasks",route=>route.fulfill({json:{data:[]}}));
+    await page.route("**/auth/v1/signup**",route=>route.fulfill({
+      status,headers:{"X-Supabase-Api-Version":"2024-01-01"},
+      json:{code:status,error_code:code,msg:"Provider detail"},
+    }));
+    await page.goto("/join");
+    await page.getByRole("button",{name:"Create account"}).click();
+    await page.getByLabel("Email").fill("fixture@example.invalid");
+    await page.getByLabel("Password").fill("example-only-123");
+    await page.getByRole("button",{name:"Register",exact:true}).click();
+    await expect(page.getByText(message,{exact:false})).toBeVisible();
+  });
+}

@@ -1,9 +1,7 @@
-
 import { inferenceSettings } from "@/integrations/inference";
 import { workflowHandler } from "./handler";
 
 import { prepareWorkflow } from "@/server/db/workflow";
-import { ServiceError } from "@/server/db/client";
 
 export const POST = workflowHandler(async () => {
   console.info("[Worker] Handler entered");
@@ -17,9 +15,9 @@ export const POST = workflowHandler(async () => {
     daily: settings.daily,
   });
 
-  if (!settings.enabled) {
-    console.error("[Worker] Inference disabled");
-    throw new ServiceError("UNAVAILABLE");
+  if (!settings.enabled || !settings.configured) {
+    console.info("[Worker] Processing task events only");
+    return null;
   }
 
   console.info("[Worker] Starting prepareWorkflow");

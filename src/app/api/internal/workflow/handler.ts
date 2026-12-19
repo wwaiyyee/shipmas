@@ -1,18 +1,17 @@
-
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { processWorkflowEvent } from "../../../../agents/workflow";
 import { createDraftResolver } from "../../../../ai/resolve";
 import { respond } from "../../../../server/auth/http";
 import { ServiceError } from "../../../../server/db/client";
-import { workerServices } from "../../../../server/tasks/services";
+import { leaseTaskEvents, workerServices } from "../../../../server/tasks/services";
 
 type Dependencies = Parameters<typeof createDraftResolver>;
 
 // Resolve dependencies after authentication and before claiming even one event.
 // Do not consume retries while the P2 request store is unavailable.
 export function workflowHandler(
-  prepare?: () => Promise<Dependencies>
+  prepare?: () => Promise<Dependencies | null>
 ) {
   return (request: Request) =>
     respond(async () => {
@@ -43,10 +42,6 @@ export function workflowHandler(
           supabaseServiceRoleConfigured: Boolean(
             process.env.SUPABASE_SERVICE_ROLE_KEY
           ),
-          correctSupabaseProject:
-            process.env.NEXT_PUBLIC_SUPABASE_URL
-              ?.replace(/\/$/, "") ===
-            "https://girihxmdwiusrsacfvfc.supabase.co",
         });
 
         // 2. Validate worker secret configuration.
@@ -101,7 +96,18 @@ export function workflowHandler(
           "[WORKER_DEBUG] Preparing dependencies"
         );
 
-        const [store, venues] = await prepare();
+        const dependencies = await prepare();
+        if (!dependencies) {
+          stage = "task_event_leasing";
+          const [event] = await leaseTaskEvents();
+          if (!event) return { processed: 0, inference: "disabled" };
+          stage = "task_event_processing";
+          await processWorkflowEvent(event, workerServices, async () => {
+            throw new ServiceError("UNAVAILABLE");
+          });
+          return { processed: 1, inference: "disabled" };
+        }
+        const [store, venues] = dependencies;
 
         console.info(
           "[WORKER_DEBUG] Dependencies prepared",
