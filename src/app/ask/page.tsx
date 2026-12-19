@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { assessment, id, inferenceMeta, question, type Assessment } from "@/contracts";
-import { explainAssessment } from "@/agents/evidence";
+import { QueueStatusCard } from "./QueueStatusCard";
 
 const result = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("RESULT"), assessment }),
@@ -27,23 +27,6 @@ async function read(path: string, signal: AbortSignal, text?: string, token?: st
   });
   if (!response.ok) throw new Error(response.status === 429 ? "Limited" : "Unavailable");
   return (await response.json()).data as unknown;
-}
-
-function Reports({ value }: { value: Assessment }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const ages = value.observedAt.map(t => Math.max(0, now - Date.parse(t)));
-  const stale = ages.some(age => age > 900000);
-  return <section>
-    <h2>{stale ? "Reports expired. Check again." : explainAssessment(value)}</h2>
-    <p>{value.contributorCount} contributors · Self-reported</p>
-    {value.observedAt.map((t, i) => <p key={i}>
-      <time dateTime={t}>{new Date(t).toLocaleString()}</time> · {Math.floor(ages[i] / 60000)} min ago
-    </p>)}
-  </section>;
 }
 
 export default function Ask() {
@@ -113,6 +96,7 @@ export default function Ask() {
   }, [requestId]);
 
   const locked = busy || Boolean(requestId);
+  const reports = final ?? (answer?.kind === "RESULT" ? answer.assessment : undefined);
   return <main className={styles.page}>
     <div>
       <Link href="/">The Human API</Link>
@@ -131,15 +115,12 @@ export default function Ask() {
         {message && <p>{message}</p>}
         {answer?.kind === "CLARIFY" && <p>Please name one approved café.</p>}
         {answer?.kind === "REJECT" && <p>Only public queue counts are supported.</p>}
-        {answer?.kind === "RESULT" && <Reports value={answer.assessment} />}
-        {final && <Reports value={final} />}
+        {reports && <QueueStatusCard value={reports} disabled={locked} onRequest={() => void submit(true)} />}
         {answer && <p>
           {answer.meta && <>{answer.meta.provider === "gemini" ? "Gemini" : "Nebius"} · {answer.meta.modelId} · Inference {Math.round(answer.meta.durationMs)} ms · </>}
           Total server time {Math.round(answer.totalMs)} ms
         </p>}
       </div>
-      {answer?.kind === "RESULT" && !locked && <button onClick={() => submit(true)}
-       >Request new observations</button>}
     </div>
   </main>;
 }
