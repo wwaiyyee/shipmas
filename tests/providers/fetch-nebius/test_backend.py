@@ -91,6 +91,19 @@ class BackendTest(unittest.IsolatedAsyncioTestCase):
                     self.assertIn("vercel.app/ask", reply)
                     self.assertNotIn("in line", reply)
 
+    async def test_limit_is_separate_from_a_verdict(self):
+        with httpx_client(lambda req: httpx.Response(429)):
+            self.assertIn("limit reached", await backend_query()("Queue?"))
+
+    def test_aggregate_only(self):
+        payload = sample()
+        payload["data"].update(user_id="private-user", agreement_pct=99)
+        message = render(payload)
+        self.assertIn("consistent self-reports", message)
+        self.assertIn("cannot verify", message)
+        for field in ("private-user", "99", *payload["data"]["assessment"]["observedAt"]):
+            self.assertNotIn(field, message)
+
     def test_bad_evidence(self):
         for change in [{"physicalPresenceVerified": True}, {"max": 99}, {"min": True},
                        {"observedAt": ["2000-01-01T00:00:00Z"] * 2}]:

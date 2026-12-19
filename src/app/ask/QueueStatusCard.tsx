@@ -43,10 +43,10 @@ export function QueueStatusCard({ value, disabled, onRequest }: Props) {
       <p>{copy.description}</p>
     </div>
     <div className="trust-note"><span className="shield" aria-hidden="true">◌</span>
-      <span><strong>Presence unverified.</strong> Reports are self-reported and cannot confirm who is at the venue.</span>
+      <span><strong>Presence unverified.</strong> Counts are self-reported. Agreement cannot prove the count is accurate.</span>
     </div>
     <div className="observations">
-      <div className="section-heading"><span>Report ages</span><span>{contributorCount} received</span></div>
+      <div className="section-heading"><span>Report ages</span><span>{contributorCount} {contributorCount === 1 ? "contributor" : "contributors"}</span></div>
       <ul>{observedAt.map((timestamp, index) => <li key={index}>
         <span className="report-mark" /> Self-reported observation
         <time dateTime={timestamp}>{formatAge(ages[index])}</time>

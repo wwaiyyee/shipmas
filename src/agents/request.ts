@@ -36,7 +36,7 @@ export async function parseRequest(input: unknown, venues: readonly Venue[]) {
 // Fetch can express an exact queue lookup without a model round trip.
 // Match the entire message against a single enabled venue, never a substring.
 export function exactFetchQueue(text: string, venues: readonly Venue[]) {
-  const match = /^(?:@thehumanapi )?how many people (?:are )?(?:in (?:the )?(?:queue|line)|queuing) at (.+?)(?: (?:right )?now)?[?.]?$/u
+  const match = /^(?:@thehumanapi )?(?:how many people (?:are )?(?:in (?:the )?(?:queue|line)|queuing|waiting) at|are there any recent queue observations for) (.+?)(?: (?:right )?now)?[?.]?$/u
     .exec(normalize(text));
   if (!match) return;
   const matches = venues.filter(v => [v.name, ...v.aliases].some(name => normalize(name) === match[1]));
