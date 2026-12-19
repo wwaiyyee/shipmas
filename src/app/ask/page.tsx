@@ -1,20 +1,17 @@
 import { Suspense } from "react";
-import { enabledVenues } from "@/server/db/workflow";
 import AskForm from "./AskForm";
+import { coveredCafes } from "./coverage";
 
-import { connection } from "next/server";
-async function VenueExample() {
-  await connection();
-  try {
-    const [venue] = await enabledVenues();
-    if (venue) return ` Example: How many people are waiting at ${venue.name}?`;
-    return " No cafés are currently enabled.";
-  } catch {
-    console.warn("[RealityCheck] Venue example unavailable");
-    return null;
-  }
+type Props = { searchParams: Promise<{ cafe?: string | string[] }> };
+
+async function CoveredForm({ searchParams }: Props) {
+  const [cafes, { cafe }] = await Promise.all([coveredCafes(), searchParams]);
+  const selected = typeof cafe === "string" && cafes?.includes(cafe) ? cafe : "";
+  return <AskForm key={selected} cafes={cafes} selected={selected} />;
 }
 
-export default function Ask() {
-  return <AskForm example={<Suspense fallback={null}><VenueExample /></Suspense>} />;
+export default function Ask(props: Props) {
+  return <Suspense fallback={<main role="status">Loading café coverage…</main>}>
+    <CoveredForm {...props} />
+  </Suspense>;
 }

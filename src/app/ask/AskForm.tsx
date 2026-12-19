@@ -1,5 +1,6 @@
 "use client";
 
+import { CountDemo } from "./CountDemo";
 import styles from "./ask.module.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -29,8 +30,19 @@ async function read(path: string, signal: AbortSignal, text?: string, token?: st
   return (await response.json()).data as unknown;
 }
 
-export default function AskForm({ example }: { example: React.ReactNode }) {
-  const [text, setText] = useState("");
+function example(name: string) {
+  return name ? `How many people are waiting at ${name}?` : "";
+}
+
+export default function AskForm({ cafes, selected }: { cafes: string[] | null; selected: string }) {
+  const [text, setText] = useState(example(selected));
+  function edit(value: string) {
+    setText(value);
+    setAnswer(undefined);
+    setFinal(undefined);
+    setMessage("");
+    token.current = "";
+  }
   const [answer, setAnswer] = useState<z.infer<typeof result>>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,7 +68,7 @@ export default function AskForm({ example }: { example: React.ReactNode }) {
       }
     } catch (error) {
       setMessage(error instanceof Error && error.message === "Limited"
-        ? "Too many requests. Try again in a minute."
+        ? "Live request limit reached. Try the sample below or check back later."
         : fresh ? "We couldn't confirm your request. Retry the same question."
         : "The queue check is unavailable. No estimate was returned. Try again later.");
     } finally { setBusy(false); }
@@ -101,15 +113,22 @@ export default function AskForm({ example }: { example: React.ReactNode }) {
     <div>
       <Link href="/">The Human API</Link>
       <h1>RealityCheck</h1>
-      <p>Check the last 15 minutes of queue reports at an approved public venue.</p>
+      <p>Check reports from the last 15 minutes. No sign-in required.</p>
       <form onSubmit={e => { e.preventDefault(); void submit(false); }}>
+        <fieldset disabled={locked} className={styles.coverage}>
+          <legend>Approved cafés</legend>
+          {cafes?.length ? <>
+            <p>Choose a café to fill in the question. Recent reports may be unavailable.</p>
+            {cafes.map(name => <button key={name} type="button" aria-pressed={text === example(name)}
+              onClick={() => edit(example(name))}>{name}</button>)}
+          </> : <p>{cafes ? "No cafés are covered right now." : "We couldn’t load the café list."} Try the sample below.</p>}
+        </fieldset>
         <label htmlFor="question">Which queue do you want to check?</label>
-        <p id="queue-help">Use the café name and branch. No street address or Maps link needed.{example}</p>
+        <p id="queue-help">Use the café name and branch. No street address or Maps link needed.{cafes?.[0] && <> Example: {example(cafes[0])}</>}</p>
         <textarea aria-describedby="queue-help" id="question" required maxLength={1000} disabled={locked} value={text}
           placeholder="Include the café name in your question"
 
-          onChange={e => { setText(e.target.value); setAnswer(undefined); setFinal(undefined);
-            setMessage(""); token.current = ""; }} />
+          onChange={e => edit(e.target.value)} />
         <button disabled={locked || !text.trim()}>Check reports</button>
       </form>
       <div aria-live="polite">
@@ -122,6 +141,7 @@ export default function AskForm({ example }: { example: React.ReactNode }) {
           Total server time {Math.round(answer.totalMs)} ms
         </p>}
       </div>
+      <CountDemo />
     </div>
   </main>;
 }
