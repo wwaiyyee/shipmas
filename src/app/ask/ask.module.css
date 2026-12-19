@@ -41,3 +41,12 @@
   color: #192822;
 }
 .page fieldset button[type="button"] { background: transparent; color: #075e54; border: 1px solid; margin-bottom: .5rem; }
+.page .coverage { margin-bottom: 1.5rem; }
+.coverage legend { font-weight: 700; }
+.page .coverage button { margin-right: .5rem; overflow-wrap: anywhere; max-width: 100%; }
+.page .coverage button[aria-pressed=true] { background: #075e54; color: white; }
+.demo { margin: 1.5rem 0; padding: 1rem 1.25rem; background: #e5f1eb; border-radius: 1rem; }
+.demo summary { cursor: pointer; font-weight: bold; color: #075e54; }
+.demo label, .demo output { display: block; margin-top: 1rem; }
+.demo input { display: block; width: 100%; accent-color: #075e54; height: 2rem; }
+.demo output { background: white; padding: 1rem; border-radius: .75rem; font-weight: bold; }

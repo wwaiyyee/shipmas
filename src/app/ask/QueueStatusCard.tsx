@@ -6,8 +6,8 @@ import "./queue.css";
 const verdictCopy = {
   CONSISTENT: { label: "Reports agree", tone: "positive", description: "Recent counts differ by at most two people." },
   CONTRADICTORY: { label: "Reports conflict", tone: "warning", description: "Reports disagree. No reliable queue estimate." },
-  INSUFFICIENT: { label: "Not enough reports", tone: "muted", description: "Too few recent reports for a queue estimate." },
-  EXPIRED: { label: "Expired", tone: "muted", description: "Reports expired. Request a fresh check." },
+  INSUFFICIENT: { label: "Not enough reports", tone: "muted", description: "Too few recent reports for a queue estimate. Two fresh counts are needed. Try the sample below." },
+  EXPIRED: { label: "Expired", tone: "muted", description: "Reports expired. Request a fresh check or try the sample below." },
 };
 
 function formatAge(age: number) {

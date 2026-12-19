@@ -1,14 +1,30 @@
+import { Suspense } from "react";
+import { coveredCafes } from "./ask/coverage";
 import Link from "next/link";
 import s from "./home.module.css";
+
+async function Coverage() {
+  const cafes = await coveredCafes();
+  return <aside className={s.coverage} aria-label="Café coverage">
+    <strong>Approved cafés</strong>
+    {cafes?.length ? cafes.map(name => <Link key={name} href={{ pathname: "/ask", query: { cafe: name } }}>
+      {name} ↗
+    </Link>) : <span>{cafes ? "No cafés covered right now." : "Café list unavailable."}</span>}
+    <span>Coverage doesn’t guarantee recent reports.</span>
+  </aside>;
+}
 
 export default function Home(){
   return <main className={s.page}>
     <header><strong>◉ &nbsp;The Human API</strong><Link href="/join">Volunteer ↗</Link></header>
     <section>
+      <article>
       <p>PUBLIC QUEUES &nbsp; / &nbsp; COMMUNITY REPORTS</p>
       <h1>How long is<br/>the <em>line?</em></h1>
       <div>Check what people saw in the past 15 minutes, or share a count from a café you’re already visiting.</div>
       <Link href="/ask">Check a queue &nbsp; →</Link>
+      <Suspense fallback={<p>Loading café coverage…</p>}><Coverage /></Suspense>
+      </article>
       <svg viewBox="0 0 300 300" aria-hidden="true">
         <path d="M20 55H242a42 42 0 0 1 0 84H58a42 42 0 1 0 0 84H266" fill="none" stroke="#a7c5b9" strokeWidth="3" strokeDasharray="4 6"/>
         {[[43,55],[111,55],[179,55],[247,55],[207,139],[139,139],[71,139],[90,223],[158,223]].map(([x,y],i)=>
