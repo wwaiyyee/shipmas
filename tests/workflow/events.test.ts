@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { processWorkflowEvent } from "../../src/agents/workflow";
 import { assignmentId } from "../../src/contracts/fixtures.test-data";
@@ -46,4 +47,21 @@ it("reuses the draft and dedupe key across leases after an ambiguous ack", async
   expect(services.createTask.mock.calls[0]).toEqual(services.createTask.mock.calls[1]);
   expect(services.createTask).toHaveBeenCalledWith({ requestId: assignmentId, draft, idempotencyKey: "dedupe" });
   expect(services.failEvent).not.toHaveBeenCalled();
+});
+
+it("handles delayed conflicting reports without losing the expiry or swallowing outages", async () => {
+  await fc.assert(fc.asyncProperty(
+    fc.integer({min:0,max:9997}), fc.integer({min:3,max:10000}), fc.boolean(),
+    async (low, gap, closed) => {
+      const {services,event} = setup([low, Math.min(10000, low + gap)]);
+      const error = Object.assign(new Error("assessment"), {code:closed ? "CONFLICT" : "UNAVAILABLE"});
+      services.requestAdditionalObservation.mockRejectedValueOnce(error);
+      const work = processWorkflowEvent(event, services, vi.fn());
+      if (closed) await work;
+      else await expect(work).rejects.toBe(error);
+      expect(services.finalizeAssessment).toHaveBeenCalledTimes(Number(closed));
+      expect(services.completeEvent).toHaveBeenCalledTimes(Number(closed));
+      expect(services.failEvent).toHaveBeenCalledTimes(Number(!closed));
+    },
+  ));
 });

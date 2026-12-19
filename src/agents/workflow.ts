@@ -35,7 +35,15 @@ export async function processWorkflowEvent(
       const { assessment } = evaluate(reports, Date.now());
       if (assessment.contributorCount === policy.requiredParticipants &&
           assessment.verdict === "CONTRADICTORY") {
-        await services.requestAdditionalObservation(event.taskId);
+        try {
+          await services.requestAdditionalObservation(event.taskId);
+        } catch (error) {
+          // The task may have closed between reading reports and requesting a third.
+          // The database rechecks eligibility under lock and returns prior results on replay.
+          if (!(error instanceof Error && "code" in error && error.code === "CONFLICT")) throw error;
+          checkLease();
+          await services.finalizeAssessment(event.taskId);
+        }
       } else if (assessment.contributorCount >= policy.requiredParticipants) {
         await services.finalizeAssessment(event.taskId);
       }
